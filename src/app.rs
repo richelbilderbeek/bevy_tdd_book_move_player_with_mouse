@@ -48,7 +48,7 @@ fn respond_to_mouse_button_press(
     mut query: Query<&mut Transform, With<Player>>,
     input: Res<ButtonInput<MouseButton>>,
 ) {
-    let mut player_position = query.single_mut();
+    let mut player_position = query.single_mut().unwrap();
     if input.pressed(MouseButton::Left) {
         player_position.rotate_z(0.1);
     }
@@ -59,10 +59,10 @@ fn respond_to_mouse_button_press(
 
 fn respond_to_mouse_move(
     mut query: Query<&mut Transform, With<Player>>,
-    mut mouse_motion_event: EventReader<bevy::input::mouse::MouseMotion>,
+    mut mouse_motion_event: MessageReader<bevy::input::mouse::MouseMotion>,
 ) {
     for event in mouse_motion_event.read() {
-        let mut player_position = query.single_mut();
+        let mut player_position = query.single_mut().unwrap();
         player_position.translation.x += event.delta.x / 20.0;
         player_position.translation.y -= event.delta.y / 20.0;
     }
@@ -70,10 +70,10 @@ fn respond_to_mouse_move(
 
 fn respond_to_mouse_wheel_turn(
     mut query: Query<&mut Transform, With<Player>>,
-    mut mouse_wheel_event: EventReader<bevy::input::mouse::MouseWheel>,
+    mut mouse_wheel_event: MessageReader<bevy::input::mouse::MouseWheel>,
 ) {
     for event in mouse_wheel_event.read() {
-        let mut player_position = query.single_mut();
+        let mut player_position = query.single_mut().unwrap();
         // Do something
         player_position.scale.x *= 1.0 + ((event.x + event.y) / 10.0);
         player_position.scale.y *= 1.0 + ((event.x + event.y) / 10.0);
@@ -89,21 +89,21 @@ fn count_n_players(app: &mut App) -> usize {
 #[cfg(test)]
 fn get_player_position(app: &mut App) -> Vec2 {
     let mut query = app.world_mut().query::<(&Transform, &Player)>();
-    let (transform, _) = query.single(app.world());
+    let (transform, _) = query.single(app.world()).unwrap();
     transform.translation.xy()
 }
 
 #[cfg(test)]
 fn get_player_size(app: &mut App) -> Vec2 {
     let mut query = app.world_mut().query::<(&Transform, &Player)>();
-    let (transform, _) = query.single(app.world());
+    let (transform, _) = query.single(app.world()).unwrap();
     transform.scale.xy()
 }
 
 #[cfg(test)]
 fn get_player_rotation(app: &mut App) -> f32 {
     let mut query = app.world_mut().query::<(&Transform, &Player)>();
-    let (transform, _) = query.single(app.world());
+    let (transform, _) = query.single(app.world()).unwrap();
     transform.rotation.z
 }
 
@@ -121,7 +121,7 @@ mod tests {
 
     #[test]
     fn test_can_create_app() {
-        create_app();
+        let _app = create_app();
     }
 
     #[test]
@@ -145,7 +145,7 @@ mod tests {
         assert_eq!(get_player_position(&mut app), Vec2::new(0.0, 0.0));
 
         // Move the mouse
-        app.world_mut().send_event(bevy::input::mouse::MouseMotion {
+        app.world_mut().write_message(bevy::input::mouse::MouseMotion {
             delta: Vec2::new(100.0, 100.0),
         });
 
@@ -217,11 +217,12 @@ mod tests {
         assert_eq!(get_player_size(&mut app), Vec2::new(64.0, 32.0));
 
         // Scroll the mouse
-        app.world_mut().send_event(bevy::input::mouse::MouseWheel {
+        app.world_mut().write_message(bevy::input::mouse::MouseWheel {
             unit: bevy::input::mouse::MouseScrollUnit::Line,
             x: 10.0,
             y: 10.0,
             window: Entity::PLACEHOLDER,
+            phase: bevy::input::touch::TouchPhase::Moved,
         });
         app.update();
 
